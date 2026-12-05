@@ -90,6 +90,12 @@ jobs:
           mkdir -p out
           cp -a build/bin/llama-server out/ 2>/dev/null || true
           cp -a build/bin/*.so* out/ 2>/dev/null || true
+          # NDK 的 OpenMP 运行时不在 build/bin，需一起打包
+          NDK="${{ steps.ndk.outputs.ndk-path }}"
+          OMP=$(find "$NDK" -name "libomp.so" -path "*aarch64*" 2>/dev/null | head -1)
+          echo "libomp: $OMP"
+          [ -n "$OMP" ] && cp "$OMP" out/ && echo "bundled libomp.so"
+          ls -1 out/
           tar czf llama-server-android-arm64.tar.gz -C out .
           sha256sum llama-server-android-arm64.tar.gz
 
