@@ -50,7 +50,10 @@ jobs:
           git clone --depth 1 -b v1.3.275 https://github.com/KhronosGroup/Vulkan-Headers.git vkh
           mkdir -p "$PWD/vk-hpp"
           cp -r vkh/include/vulkan "$PWD/vk-hpp/"
-          ls "$PWD/vk-hpp/vulkan/" | head -5
+          # SPIR-V 头也放进隔离目录，避免把 /usr/include 整体加进交叉编译
+          cp -r /usr/include/spirv "$PWD/vk-hpp/" 2>/dev/null || echo "warning: no /usr/include/spirv"
+          ls "$PWD/vk-hpp/" | head -5
+          test -f "$PWD/vk-hpp/spirv/unified1/spirv.hpp" && echo "spirv.hpp OK"
           grep -m1 "VK_HEADER_VERSION " "$PWD/vk-hpp/vulkan/vulkan_core.h"
 
       - name: Configure (Android arm64, Vulkan)
