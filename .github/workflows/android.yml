@@ -32,6 +32,19 @@ jobs:
           ndk-version: r27c
           add-to-path: false
 
+      - name: Stub SPIRV-Headers config (Ubuntu pkg ships headers only)
+        run: |
+          ls /usr/include/spirv/unified1/*.h 2>/dev/null | head -3 || echo "warning: no spirv headers"
+          mkdir -p "$PWD/spirv-cfg"
+          cat > "$PWD/spirv-cfg/SPIRV-HeadersConfig.cmake" <<'EOF'
+          if(NOT TARGET SPIRV-Headers::SPIRV-Headers)
+            add_library(SPIRV-Headers::SPIRV-Headers INTERFACE IMPORTED)
+            set_target_properties(SPIRV-Headers::SPIRV-Headers PROPERTIES
+              INTERFACE_INCLUDE_DIRECTORIES "/usr/include")
+          endif()
+          EOF
+          cat "$PWD/spirv-cfg/SPIRV-HeadersConfig.cmake"
+
       - name: Configure (Android arm64, Vulkan + OpenCL)
         run: |
           set -o pipefail
@@ -43,6 +56,8 @@ jobs:
             -DGGML_OPENCL=ON \
             -DGGML_NATIVE=OFF \
             -DCMAKE_BUILD_TYPE=Release \
+            -DSPIRV-Headers_DIR="$PWD/spirv-cfg" \\
+            -DGGML_VULKAN_SPIRV_INCLUDE_DIR=/usr/include \\
             -DLLAMA_CURL=OFF 2>&1 | tail -30
           test -f build/build.ninja && echo "configure OK"
 
