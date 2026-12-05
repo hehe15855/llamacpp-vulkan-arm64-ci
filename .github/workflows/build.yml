@@ -14,8 +14,9 @@ jobs:
       - name: Install deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build libvulkan-dev glslc glslang-tools libssl-dev
+          sudo apt-get install -y cmake ninja-build libvulkan-dev glslc spirv-headers spirv-tools glslang-tools libssl-dev
           which glslc && glslc --version | head -2
+          ls /usr/lib/cmake/ | grep -i spirv || true
 
       - name: Checkout llama.cpp
         uses: actions/checkout@v4
@@ -29,8 +30,7 @@ jobs:
           cmake -S llama.cpp -B build -G Ninja \
             -DGGML_VULKAN=ON \
             -DCMAKE_BUILD_TYPE=Release \
-            -DLLAMA_CURL=OFF
-          grep -iE "vulkan found|Including Vulkan" build/CMakeCache.txt || true
+            -DLLAMA_CURL=OFF 2>&1 | tail -30
 
       - name: Build llama-server
         run: ninja -C build llama-server
@@ -38,9 +38,9 @@ jobs:
       - name: Report
         run: |
           uname -a
-          file build/bin/llama-server
-          ldd build/bin/llama-server | head -20 || true
           ls -lh build/bin/
+          file build/bin/llama-server || true
+          ldd build/bin/llama-server | head -20 || true
 
       - name: Package
         run: |
