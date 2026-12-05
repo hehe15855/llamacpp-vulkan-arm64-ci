@@ -56,8 +56,8 @@ jobs:
             -DGGML_OPENCL=OFF \
             -DGGML_NATIVE=OFF \
             -DCMAKE_BUILD_TYPE=Release \
-            -DSPIRV-Headers_DIR="$PWD/spirv-cfg" \\
-            -DGGML_VULKAN_SPIRV_INCLUDE_DIR=/usr/include \\
+            -DSPIRV-Headers_DIR="$PWD/spirv-cfg" \
+            -DGGML_VULKAN_SPIRV_INCLUDE_DIR=/usr/include \
             -DLLAMA_CURL=OFF 2>&1 | tail -30
           test -f build/build.ninja && echo "configure OK"
 
