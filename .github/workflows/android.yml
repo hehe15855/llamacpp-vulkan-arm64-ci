@@ -11,6 +11,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build glslc spirv-tools glslang-tools \
+            spirv-headers libvulkan-dev 2>&1 | tail -3
+          which glslc && glslc --version | head -2
+
       - name: Checkout llama.cpp
         uses: actions/checkout@v4
         with:
@@ -27,6 +34,7 @@ jobs:
 
       - name: Configure (Android arm64, Vulkan + OpenCL)
         run: |
+          set -o pipefail
           cmake -S llama.cpp -B build -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="${{ steps.ndk.outputs.ndk-path }}/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a \
@@ -35,16 +43,20 @@ jobs:
             -DGGML_OPENCL=ON \
             -DGGML_NATIVE=OFF \
             -DCMAKE_BUILD_TYPE=Release \
-            -DLLAMA_CURL=OFF 2>&1 | tail -25
+            -DLLAMA_CURL=OFF 2>&1 | tail -30
+          test -f build/build.ninja && echo "configure OK"
 
       - name: Build
-        run: ninja -C build llama-server
+        run: |
+          set -o pipefail
+          ninja -C build llama-server 2>&1 | tail -20
 
       - name: Report
         run: |
-          ls -lh build/bin/
+          ls -lh build/bin/ || true
           file build/bin/llama-server || true
-          readelf -d build/bin/llama-server 2>/dev/null | grep NEEDED | head -10 || true
+          echo "--- 依赖（应为 bionic：liblog/libc/libc++）"
+          readelf -d build/bin/llama-server 2>/dev/null | grep NEEDED | head -12 || true
 
       - name: Package
         run: |
