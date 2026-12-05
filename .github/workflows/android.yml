@@ -45,6 +45,12 @@ jobs:
           EOF
           cat "$PWD/spirv-cfg/SPIRV-HeadersConfig.cmake"
 
+      - name: Isolate vulkan.hpp (NDK ships C header only)
+        run: |
+          mkdir -p "$PWD/vk-hpp/vulkan"
+          cp /usr/include/vulkan/*.hpp "$PWD/vk-hpp/vulkan/" 2>/dev/null || true
+          ls "$PWD/vk-hpp/vulkan/" | head -3
+
       - name: Configure (Android arm64, Vulkan)
         run: |
           set -o pipefail
