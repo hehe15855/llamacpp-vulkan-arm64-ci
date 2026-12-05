@@ -13,6 +13,7 @@ jobs:
     steps:
       - name: Install deps
         run: |
+          set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build libvulkan-dev glslc spirv-headers spirv-tools glslang-tools libssl-dev
           which glslc && glslc --version | head -2
@@ -26,12 +27,15 @@ jobs:
 
       - name: Configure (Vulkan, portable ISA)
         run: |
+          set -euo pipefail
           cmake -S llama.cpp -B build -G Ninja \
             -DGGML_VULKAN=ON \
             -DGGML_NATIVE=OFF \
+            -DGGML_BACKEND_DL=ON \
             -DGGML_CPU_ALL_VARIANTS=ON \
             -DCMAKE_BUILD_TYPE=Release \
-            -DLLAMA_CURL=OFF 2>&1 | tail -25
+            -DLLAMA_CURL=OFF
+          test -f build/build.ninja
 
       - name: Build llama-server
         run: ninja -C build llama-server
@@ -40,11 +44,11 @@ jobs:
         run: |
           uname -a
           ls -lh build/bin/
-          ls -lh build/bin/*cpu* 2>/dev/null || true
           file build/bin/llama-server || true
 
       - name: Package
         run: |
+          set -euo pipefail
           mkdir -p out
           cp -a build/bin/llama-server out/ 2>/dev/null || true
           cp -a build/bin/*.so* out/ 2>/dev/null || true
